@@ -15,7 +15,7 @@ Run Snowflake's Text-to-SQL model locally with one command. Give it a database s
 ### 1. Clone and configure
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Snowflake-Arctic-Text2SQL-R1-7B.git
+git clone https://github.com/suspicious-cow/Snowflake-Arctic-Text2SQL-R1-7B.git
 cd Snowflake-Arctic-Text2SQL-R1-7B
 cp .env.example .env
 ```
