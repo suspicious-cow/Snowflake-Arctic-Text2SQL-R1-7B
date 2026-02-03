@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(dir:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker logs:*)",
+      "Bash(nvidia-smi:*)",
+      "Bash(docker run:*)",
+      "Bash(docker version:*)",
+      "Bash(wsl --shutdown)",
+      "Bash(curl:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nAdd CLAUDE.md with project guidance for Claude Code\n\nDocuments the Docker deployment setup for Snowflake''s Arctic Text2SQL\nmodel, including essential commands, API usage examples, and architecture\noverview.\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nAdd initial project files for Text2SQL Docker deployment\n\n- Docker Compose config for vLLM server with GPU support\n- README with setup instructions and API documentation\n- Environment template and gitignore for secure token handling\n- Claude IDE settings\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
+    ]
+  }
+}
