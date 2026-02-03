@@ -1,61 +1,60 @@
 # Arctic-Text2SQL-R1-7B Docker Deployment
 
-Deploy Snowflake's Arctic Text2SQL model locally using vLLM and Docker.
+Run Snowflake's Text-to-SQL model locally with one command. Give it a database schema and a question in plain English, get back a SQL query.
 
-## About the Model
+**Model:** [Snowflake/Arctic-Text2SQL-R1-7B](https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B) | **Accuracy:** 68.9% BIRD-dev, 88.8% Spider-test | **License:** Apache 2.0
 
-**[Snowflake/Arctic-Text2SQL-R1-7B](https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B)** converts natural language questions into SQL queries.
+## Requirements
 
-| Metric | Score |
-|--------|-------|
-| BIRD-dev accuracy | 68.9% |
-| Spider-test accuracy | 88.8% |
+- NVIDIA GPU with **16GB+ VRAM** (RTX 4090, RTX 5090, A100, or similar)
+- Docker with [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+- [HuggingFace account](https://huggingface.co/join) (free)
 
-- **Parameters:** 7B
-- **Base model:** Qwen2.5-Coder-7B-Instruct
-- **License:** Apache 2.0
+## Setup (5 minutes)
 
-## Prerequisites
+### 1. Clone and configure
 
-- **Docker** with [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
-- **GPU** with **16GB+ VRAM** (RTX 4090, RTX 5090, A100, etc.) - model requires ~14GB
-- **HuggingFace account** with access token
+```bash
+git clone https://github.com/YOUR_USERNAME/Snowflake-Arctic-Text2SQL-R1-7B.git
+cd Snowflake-Arctic-Text2SQL-R1-7B
+cp .env.example .env
+```
 
-## Quick Start
+Edit `.env` and paste your [HuggingFace token](https://huggingface.co/settings/tokens):
+```
+HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
 
-1. **Clone this repository**
-   ```bash
-   git clone <repo-url>
-   cd Snowflake-Arctic-Text2SQL-R1-7B
-   ```
+### 2. Start the server
 
-2. **Create your `.env` file**
-   ```bash
-   cp .env.example .env
-   ```
-   Edit `.env` and add your [HuggingFace token](https://huggingface.co/settings/tokens).
+```bash
+docker compose up -d
+```
 
-3. **Start the server**
-   ```bash
-   docker compose up -d
-   ```
+### 3. Wait for model to load
 
-4. **Verify it's running**
-   ```bash
-   docker compose logs -f vllm
-   ```
-   Wait for the model to load (first run downloads ~14GB).
+```bash
+docker compose logs -f vllm
+```
 
-5. **Test the API**
-   ```bash
-   curl http://localhost:8000/health
-   ```
+First run downloads ~14GB. You'll see this when it's ready:
+```
+INFO:     Uvicorn running on http://0.0.0.0:8000
+```
 
-## API Usage
+Press `Ctrl+C` to exit logs (server keeps running).
 
-The server exposes an OpenAI-compatible API on port 8000.
+### 4. Test it
 
-### Basic Completion
+```bash
+curl http://localhost:8000/health
+```
+
+Should return: `{"status":"healthy"}`
+
+## Usage
+
+### Basic example
 
 ```bash
 curl http://localhost:8000/v1/completions \
@@ -63,11 +62,12 @@ curl http://localhost:8000/v1/completions \
   -d '{
     "model": "Snowflake/Arctic-Text2SQL-R1-7B",
     "prompt": "-- Table: users (id, name, email)\n-- Question: Find all users with gmail accounts\nSELECT",
-    "max_tokens": 100
+    "max_tokens": 100,
+    "temperature": 0
   }'
 ```
 
-### Example with Schema
+### Multi-table example
 
 ```bash
 curl http://localhost:8000/v1/completions \
@@ -80,36 +80,64 @@ curl http://localhost:8000/v1/completions \
   }'
 ```
 
+### Python example
+
+```python
+import requests
+
+response = requests.post(
+    "http://localhost:8000/v1/completions",
+    json={
+        "model": "Snowflake/Arctic-Text2SQL-R1-7B",
+        "prompt": "-- Table: products (id, name, price, category)\n-- Question: What's the average price per category?\nSELECT",
+        "max_tokens": 100,
+        "temperature": 0
+    }
+)
+
+sql = "SELECT" + response.json()["choices"][0]["text"]
+print(sql)
+```
+
+## Prompt format
+
+The model expects this format:
+```
+-- Table: table_name (column1, column2, ...)
+-- Question: Your question in plain English
+SELECT
+```
+
+For multiple tables:
+```
+-- Tables:
+-- table1 (column1, column2, ...)
+-- table2 (column1, column2, ...)
+-- Question: Your question in plain English
+SELECT
+```
+
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `docker compose up -d` | Start the server |
-| `docker compose down` | Stop the server |
+| `docker compose up -d` | Start server |
+| `docker compose down` | Stop server |
 | `docker compose logs -f vllm` | View logs |
-| `docker ps` | Check container status |
+| `docker compose restart vllm` | Restart server |
 
 ## Troubleshooting
 
-### Container won't start
-- Ensure NVIDIA Container Toolkit is installed: `nvidia-smi` should work
-- Check Docker has GPU access: `docker run --rm --gpus all nvidia/cuda:12.0-base nvidia-smi`
+**"CUDA out of memory"** — Your GPU has less than 16GB VRAM. This model won't run on RTX 4070/4080 (12GB).
 
-### Out of memory
-- The model requires **16GB+ VRAM** (14GB for weights + KV cache)
-- GPUs with 12GB (RTX 4070/4080) will NOT work with this model
-- Use RTX 4090, RTX 5090, A100, or cloud GPUs instead
+**Container exits immediately** — Check GPU access: `docker run --rm --gpus all nvidia/cuda:12.0-base nvidia-smi`
 
-### Model download fails
-- Verify your HuggingFace token is valid
-- Ensure you have internet access from the container
+**"401 Unauthorized" during download** — Your HuggingFace token is invalid. Get a new one from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
 
-### Slow first startup
-- Initial run downloads the model (~14GB)
-- Subsequent starts use cached model from `~/.cache/huggingface`
+**Slow first startup** — Normal. The model (~14GB) downloads once and caches to `~/.cache/huggingface`.
 
 ## Resources
 
-- [Model on HuggingFace](https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B)
-- [vLLM Documentation](https://docs.vllm.ai/)
-- [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+- [Model Card](https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B)
+- [vLLM Docs](https://docs.vllm.ai/)
+- [NVIDIA Container Toolkit Setup](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
